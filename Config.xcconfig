@@ -1,0 +1,11 @@
+// Neutral defaults. Put your own values in Local.xcconfig, which git ignores:
+//
+//   DEVELOPMENT_TEAM = <your Apple team ID>
+//   APP_BUNDLE_ID = <your bundle ID>
+//
+// Then run `xcodegen` to create BrakingNews.xcodeproj, which git also ignores,
+// because Xcode writes the team ID into it.
+
+APP_BUNDLE_ID = com.example.brakingnews
+
+#include? "Local.xcconfig"
