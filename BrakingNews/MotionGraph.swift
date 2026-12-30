@@ -8,6 +8,8 @@ struct MotionGraph: View {
     var joltColorMax: Double
     /// 0...4, see `height(of:warp:)`.
     var warp: Double
+    /// Color by height, as if cut out from a sheet of the colormap, instead of one color per column.
+    var cutout: Bool
 
     @Environment(\.displayScale) private var displayScale
 
@@ -18,6 +20,15 @@ struct MotionGraph: View {
     static func height(of value: Double, warp: Double) -> Double {
         let gain = exp2(warp)
         return atan(min(value, axisMax) * gain / axisMax) / atan(gain)
+    }
+
+    /// The colormap along the y axis, from 0 to 10. Above `colorMax` the last color continues.
+    static func colorStops(colorMax: Double, warp: Double) -> [Gradient.Stop] {
+        (0...64).map { i in
+            let fraction = Double(i) / 64
+            return Gradient.Stop(color: Turbo.colors[Turbo.index(fraction)],
+                                 location: height(of: fraction * colorMax, warp: warp))
+        }
     }
 
     var body: some View {
@@ -38,13 +49,25 @@ struct MotionGraph: View {
 
     private func draw(_ columns: Columns, _ value: KeyPath<MotionTrace.Point, Double>, colorMax: Double,
                       in plot: CGRect, up: Bool, _ context: inout GraphicsContext) {
+        func column(_ x: Double, _ v: Double) -> CGRect {
+            let length = Self.height(of: v, warp: warp) * plot.height
+            return CGRect(x: x, y: up ? plot.maxY - length : plot.minY, width: columns.width, height: length)
+        }
+        if cutout {
+            var path = Path()
+            for (x, point) in columns.items { path.addRect(column(x, point[keyPath: value])) }
+            let gradient = Gradient(stops: Self.colorStops(colorMax: colorMax, warp: warp))
+            context.fill(path, with: .linearGradient(
+                gradient,
+                startPoint: CGPoint(x: 0, y: up ? plot.maxY : plot.minY),
+                endPoint: CGPoint(x: 0, y: up ? plot.minY : plot.maxY)))
+            return
+        }
         // One path per color is much faster than one per line.
         var paths = [Path](repeating: Path(), count: Turbo.colors.count)
         for (x, point) in columns.items {
             let v = point[keyPath: value]
-            let length = Self.height(of: v, warp: warp) * plot.height
-            paths[Turbo.index(v / colorMax)].addRect(
-                CGRect(x: x, y: up ? plot.maxY - length : plot.minY, width: columns.width, height: length))
+            paths[Turbo.index(v / colorMax)].addRect(column(x, v))
         }
         for (path, color) in zip(paths, Turbo.colors) where !path.isEmpty {
             context.fill(path, with: .color(color))

@@ -5,6 +5,8 @@ struct ContentView: View {
     @State private var accelerationColorMax = 5.0
     @State private var joltColorMax = 5.0
     @State private var warp = 0.0
+    @State private var cutout = false
+    @State private var showControls = true
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     var body: some View {
@@ -18,16 +20,45 @@ struct ContentView: View {
                 MotionGraph(points: model.trace.points,
                             accelerationColorMax: accelerationColorMax,
                             joltColorMax: joltColorMax,
-                            warp: warp)
+                            warp: warp,
+                            cutout: cutout)
             }
-            controls
-                .frame(maxWidth: verticalSizeClass == .compact ? 340 : nil)
+            if verticalSizeClass == .compact {
+                if showControls {
+                    // Scrolls if the screen is too low for all controls.
+                    ScrollView { controls.padding(.horizontal, 4) }
+                        .scrollBounceBehavior(.basedOnSize)
+                        .frame(maxWidth: 340)
+                }
+                VStack {
+                    showControlsButton
+                    Spacer()
+                }
+            } else {
+                HStack {
+                    Spacer()
+                    showControlsButton
+                }
+                if showControls { controls }
+            }
         }
         .padding()
     }
 
+    private var showControlsButton: some View {
+        Button(showControls ? "Hide controls" : "Show controls",
+               systemImage: showControls ? "xmark" : "slider.horizontal.3") {
+            showControls.toggle()
+        }
+        .labelStyle(CompactLabelStyle(iconOnly: verticalSizeClass == .compact))
+        .accessibilityLabel(showControls ? "Hide controls" : "Show controls")
+        .font(.subheadline)
+        .frame(minWidth: 44, minHeight: 32)
+        .contentShape(.rect)
+    }
+
     private var controls: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: verticalSizeClass == .compact ? 4 : 10) {
             Toggle("Lock gravity", isOn: $model.trace.isGravityLocked)
             Toggle("Remove vertical component", isOn: $model.trace.horizontalOnly)
             Toggle("2nd order filter", isOn: isSecondOrder)
@@ -38,6 +69,7 @@ struct ContentView: View {
             SliderRow(name: "Accel. color max", unit: "m/s²", value: $accelerationColorMax, range: 1...10)
             SliderRow(name: "Jolt color max", unit: "m/s³", value: $joltColorMax, range: 1...10)
             SliderRow(name: "Y axis warp", unit: "", value: $warp, range: 0...4)
+            Toggle("Colormap cutout", isOn: $cutout)
         }
         .font(.subheadline)
     }
@@ -45,6 +77,17 @@ struct ContentView: View {
     private var isSecondOrder: Binding<Bool> {
         Binding { model.trace.settings.order == .second } set: {
             model.trace.settings.order = $0 ? .second : .first
+        }
+    }
+}
+
+private struct CompactLabelStyle: LabelStyle {
+    var iconOnly: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 6) {
+            configuration.icon
+            if !iconOnly { configuration.title }
         }
     }
 }

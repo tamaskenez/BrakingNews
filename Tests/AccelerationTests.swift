@@ -153,6 +153,19 @@ final class AccelerationTests: XCTestCase {
         XCTAssertEqual(MotionGraph.height(of: 2, warp: 4), atan(3.2) / atan(16), accuracy: 1e-12)
     }
 
+    func testCutoutColorsMatchTheAxis() {
+        for (colorMax, warp) in [(1.0, 0.0), (5, 2), (10, 4)] {
+            let stops = MotionGraph.colorStops(colorMax: colorMax, warp: warp)
+            XCTAssertEqual(stops.map(\.location), stops.map(\.location).sorted())
+            XCTAssertEqual(stops.first!.location, 0)
+            // Halfway to the maximum is the middle color, at that value's height.
+            XCTAssertEqual(stops[32].location, MotionGraph.height(of: colorMax / 2, warp: warp), accuracy: 1e-12)
+            XCTAssertEqual(stops[32].color, Turbo.colors[128])
+            XCTAssertEqual(stops.last!.location, MotionGraph.height(of: colorMax, warp: warp), accuracy: 1e-12)
+            XCTAssertEqual(stops.last!.color, Turbo.colors[255])
+        }
+    }
+
     func testTurbo() {
         // Reference entries of the published table: first, middle, last.
         for (x, expected) in [(0.0, SIMD3(0.190, 0.072, 0.232)), (0.5, SIMD3(0.573, 0.987, 0.413)),
