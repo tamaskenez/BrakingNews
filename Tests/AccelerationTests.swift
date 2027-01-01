@@ -166,6 +166,28 @@ final class AccelerationTests: XCTestCase {
         }
     }
 
+    @MainActor
+    func testSettingsAreRestoredExceptGravityLock() throws {
+        let suite = "BrakingNewsTests"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let first = MotionModel(defaults: defaults)
+        XCTAssertEqual(first.trace.settings, MotionFilter.Settings())
+        XCTAssertFalse(first.trace.horizontalOnly)
+        first.trace.add(MotionSample(time: 0, gravity: SIMD3(0, 0, -9.8), acceleration: .zero))
+        first.trace.settings = .init(order: .first, firstOrderCutoff: 0.7, secondOrderCutoff: 9, joltCutoff: 4)
+        first.trace.horizontalOnly = true
+        first.trace.isGravityLocked = true
+        first.saveSettings()
+
+        let second = MotionModel(defaults: defaults)
+        XCTAssertEqual(second.trace.settings, first.trace.settings)
+        XCTAssertTrue(second.trace.horizontalOnly)
+        XCTAssertFalse(second.trace.isGravityLocked)
+    }
+
     func testTurbo() {
         // Reference entries of the published table: first, middle, last.
         for (x, expected) in [(0.0, SIMD3(0.190, 0.072, 0.232)), (0.5, SIMD3(0.573, 0.987, 0.413)),

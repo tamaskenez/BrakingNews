@@ -7,11 +7,27 @@ final class MotionModel {
     var trace = MotionTrace()
     private(set) var errorMessage: String?
 
+    @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let manager = CMMotionManager()
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var rateSamples = 0
     @ObservationIgnored private var rateStart: TimeInterval = 0
 
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        if let data = defaults.data(forKey: "filterSettings"),
+           let settings = try? JSONDecoder().decode(MotionFilter.Settings.self, from: data) {
+            trace.settings = settings
+        }
+        trace.horizontalOnly = defaults.bool(forKey: "horizontalOnly")
+    }
+
+    /// The gravity lock is left out on purpose: it is only valid until the phone is moved.
+    func saveSettings() {
+        defaults.set(try? JSONEncoder().encode(trace.settings), forKey: "filterSettings")
+        defaults.set(trace.horizontalOnly, forKey: "horizontalOnly")
+    }
 
     func start() {
         #if targetEnvironment(simulator)

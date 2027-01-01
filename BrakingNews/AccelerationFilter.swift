@@ -50,7 +50,7 @@ struct FirstOrderSection {
     }
 }
 
-enum FilterOrder {
+enum FilterOrder: String, Codable {
     case first
     /// Critically damped: two equal 1st order sections in series.
     case second
@@ -58,7 +58,7 @@ enum FilterOrder {
 
 /// The low-pass for the acceleration, then the differentiator with its own 1st order low-pass.
 struct MotionFilter {
-    struct Settings: Equatable {
+    struct Settings: Equatable, Codable {
         var order = FilterOrder.second
         // All cutoffs are the -3 dB frequency of the whole filter, in Hz.
         var firstOrderCutoff = 2.0

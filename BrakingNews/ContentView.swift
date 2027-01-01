@@ -2,11 +2,11 @@ import SwiftUI
 
 struct ContentView: View {
     @Bindable var model: MotionModel
-    @State private var accelerationColorMax = 5.0
-    @State private var joltColorMax = 5.0
-    @State private var warp = 0.0
-    @State private var cutout = false
-    @State private var showControls = true
+    @AppStorage("accelerationColorMax") private var accelerationColorMax = 5.0
+    @AppStorage("joltColorMax") private var joltColorMax = 5.0
+    @AppStorage("warp") private var warp = 0.0
+    @AppStorage("cutout") private var cutout = false
+    @AppStorage("showControls") private var showControls = true
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     var body: some View {
@@ -43,6 +43,8 @@ struct ContentView: View {
             }
         }
         .padding()
+        .onChange(of: model.trace.settings) { model.saveSettings() }
+        .onChange(of: model.trace.horizontalOnly) { model.saveSettings() }
     }
 
     private var showControlsButton: some View {
